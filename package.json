@@ -1,0 +1,12 @@
+{
+  "name": "skyframe-drone-show",
+  "version": "1.0.0",
+  "description": "Interactive HTML5 Canvas 3D drone light show simulator with character focus.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
