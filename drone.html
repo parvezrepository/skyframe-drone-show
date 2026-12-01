@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drone Light Show Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Outfit:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="canvas" aria-label="Interactive 3D drone light show canvas"></canvas>
+
+  <!-- Floating Top Stage Bar -->
+  <nav class="stage-bar" aria-label="Show timeline controls">
+    <div class="stage-phases" role="group" aria-label="Formation phases">
+      <button type="button" class="phase-chip is-active" data-phase="launch" title="Takeoff swarm">
+        <span class="phase-dot"></span>
+        <span class="phase-text">Takeoff</span>
+      </button>
+      <button type="button" class="phase-chip" data-phase="sphere" title="3D Fibonacci sphere">
+        <span class="phase-dot"></span>
+        <span class="phase-text">3D Sphere</span>
+      </button>
+      <button type="button" class="phase-chip" data-phase="portrait" title="Focus on character formation">
+        <span class="phase-dot"></span>
+        <span class="phase-text">Character</span>
+      </button>
+    </div>
+
+    <div class="stage-divider" aria-hidden="true"></div>
+
+    <div class="stage-actions">
+      <button type="button" class="speed-pill" id="speedCycleBtn" title="Cycle speed: Slow / Normal / Fast ([ / ])" aria-label="Cycle animation speed">1&times;</button>
+      <button type="button" class="icon-btn" id="playPauseBtn" title="Pause / Resume (Space)" aria-label="Pause or resume simulation">
+        <svg id="playPauseIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="4" width="4" height="16"></rect>
+          <rect x="14" y="4" width="4" height="16"></rect>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="replayTopBtn" title="Replay show (R)" aria-label="Replay drone show">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="hideUiBtn" title="Cinema Mode — Hide UI (H)" aria-label="Hide interface">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Left Collapsible Studio Drawer -->
+  <aside class="studio-drawer" id="studioDrawer" aria-label="Drone show controls">
+    <header class="studio-header">
+      <div class="studio-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="2.5"></circle>
+            <path d="M5 5l4.5 4.5M19 5l-4.5 4.5M5 19l4.5-4.5M19 19l-4.5-4.5"></path>
+            <circle cx="5" cy="5" r="2"></circle>
+            <circle cx="19" cy="5" r="2"></circle>
+            <circle cx="5" cy="19" r="2"></circle>
+            <circle cx="19" cy="19" r="2"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Drone Show Studio</h1>
+          <span class="brand-subtitle">Character Focus System</span>
+        </div>
+      </div>
+      <div class="studio-header-actions">
+        <button type="button" class="icon-btn" id="collapseDrawerBtn" title="Collapse / Expand Studio" aria-expanded="true" aria-label="Toggle studio panel">
+          <svg id="collapseIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m18 15-6-6-6 6"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="studio-body">
+      <div id="noticeBanner" class="notice-banner" role="alert"></div>
+
+      <!-- Subject & Photo -->
+      <section class="panel-section">
+        <div class="section-heading">
+          <span>Character Subject</span>
+          <span class="section-meta" id="targetPointsMeta">0 pts</span>
+        </div>
+
+        <div class="subject-card">
+          <div class="preview-box" title="Live extracted drone map preview">
+            <canvas id="previewCanvas" width="148" height="148"></canvas>
+          </div>
+          <div class="subject-controls">
+            <div class="subject-filename" id="subjectLabel">Default Portrait</div>
+            <div class="btn-row">
+              <label class="btn btn-primary" for="imgInput">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                Upload
+              </label>
+              <input type="file" id="imgInput" accept="image/*" />
+              <button type="button" class="btn btn-secondary" id="resetSubjectBtn" title="Restore default character">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <input
+            type="text"
+            id="textInput"
+            class="text-input"
+            value="AARZOO"
+            maxlength="18"
+            placeholder="Sky Title (optional)"
+            aria-label="Display name below character"
+          />
+          <button type="button" class="btn btn-secondary" id="applyTextBtn">Update</button>
+        </div>
+      </section>
+
+      <!-- Clarity & Focus Tuning -->
+      <section class="panel-section">
+        <div class="section-heading">
+          <span>Clarity &amp; Focus</span>
+          <span class="section-meta" id="droneCountMeta">4,500</span>
+        </div>
+
+        <div class="segmented cols-4" role="group" aria-label="Color palette mode" id="colorModeGroup">
+          <button type="button" class="seg-btn is-active" data-mode="true">Color</button>
+          <button type="button" class="seg-btn" data-mode="amber">Amber</button>
+          <button type="button" class="seg-btn" data-mode="cyan">Cyan</button>
+          <button type="button" class="seg-btn" data-mode="white">White</button>
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-header">
+            <label class="slider-label" for="bgCutoutSlider">Background Cutout</label>
+            <span class="slider-value" id="bgCutoutValue">45%</span>
+          </div>
+          <input type="range" id="bgCutoutSlider" min="0" max="100" value="45" />
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-header">
+            <label class="slider-label" for="edgeBoostSlider">Edge &amp; Face Sharpness</label>
+            <span class="slider-value" id="edgeBoostValue">72%</span>
+          </div>
+          <input type="range" id="edgeBoostSlider" min="0" max="100" value="72" />
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-header">
+            <label class="slider-label" for="contrastSlider">Brightness &amp; Contrast</label>
+            <span class="slider-value" id="contrastValue">65%</span>
+          </div>
+          <input type="range" id="contrastSlider" min="10" max="100" value="65" />
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-header">
+            <span class="slider-label">Swarm Density</span>
+          </div>
+          <div class="segmented cols-3" role="group" aria-label="Drone swarm count" id="densityGroup">
+            <button type="button" class="seg-btn" data-count="2800">2,800</button>
+            <button type="button" class="seg-btn is-active" data-count="4500">4,500</button>
+            <button type="button" class="seg-btn" data-count="6500">6,500</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Atmosphere & Actions -->
+      <section class="panel-section">
+        <div class="section-heading">
+          <span>Stage &amp; Speed</span>
+          <span class="section-meta" id="speedMeta">1.0&times; Normal</span>
+        </div>
+
+        <div class="segmented cols-4" role="group" aria-label="Animation speed" id="speedGroup">
+          <button type="button" class="seg-btn" data-speed="0.45" title="Cinematic slow motion">Slow</button>
+          <button type="button" class="seg-btn is-active" data-speed="1" title="Normal show pacing">1&times;</button>
+          <button type="button" class="seg-btn" data-speed="1.65" title="Fast transitions">Fast</button>
+          <button type="button" class="seg-btn" data-speed="2.6" title="Turbo transitions">2.6&times;</button>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span>Show Title Below Character</span>
+            <span class="switch">
+              <input type="checkbox" id="showTextToggle" checked />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+          <label class="toggle-row">
+            <span>Side Flank Fireworks</span>
+            <span class="switch">
+              <input type="checkbox" id="fireworksToggle" checked />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+          <label class="toggle-row">
+            <span>Character Stage Spotlight</span>
+            <span class="switch">
+              <input type="checkbox" id="auraToggle" checked />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-full" id="focusCharBtn">Focus Character</button>
+          <button type="button" class="btn btn-secondary" id="resetCamBtn" title="Reset 3D camera angle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"></path>
+            </svg>
+          </button>
+          <button type="button" class="btn btn-secondary" id="exportPngBtn" title="Save clean PNG snapshot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="studio-footer">
+      <span>Drag sky &middot; Scroll zoom</span>
+      <span><kbd class="kbd">H</kbd> UI &middot; <kbd class="kbd">[ ]</kbd> Speed</span>
+    </footer>
+  </aside>
+
+  <!-- Subtle Restore UI Button when UI is hidden -->
+  <button type="button" class="btn btn-secondary restore-ui-btn" id="restoreUiBtn">Show Studio (H)</button>
+
+  <!-- Bottom-Right Live Telemetry -->
+  <div class="telemetry-pill" aria-hidden="true">
+    <span class="telemetry-item">Drones <strong id="telDrones">4,500</strong></span>
+    <span class="telemetry-item">Phase <strong id="telPhase">Takeoff</strong></span>
+    <span class="telemetry-item"><strong id="telFps">60</strong> fps</span>
+  </div>
+
+  <!-- Drag & Drop Fullscreen Overlay -->
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-card">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff9d5c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
+      </svg>
+      <div class="drop-card-title">Drop Character Image</div>
+      <div class="drop-card-desc">Automatically isolates subject contours and facial detail</div>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
